@@ -69,6 +69,7 @@
 #include <string.h>
 #include <time.h>
 
+
 #define NUM_STATES 50
 
 /* TODO: Add elements to the climate_info struct as necessary. */
@@ -82,8 +83,8 @@ struct climate_info {
     double min_temperature;
     time_t max_temperature_timestamp;
     time_t min_temperature_timestamp;
-    bool lightining_strikes;
-    bool snow;
+    unsigned long lightining_strikes;
+    unsigned long snow;
 
 };
 
@@ -107,6 +108,7 @@ int main(int argc, char *argv[]) {
     for (i = 1; i < argc; ++i) {
         /* TODO: Open the file for reading */
         File * fp = fopen(argv[i], "r");
+
         /* TODO: If the file doesn't exist, print an error message and move on
          * to the next file. */
         if (fp == NULL) {
@@ -133,16 +135,56 @@ void analyze_file(FILE *file, struct climate_info **states, int num_states) {
         char *state_code = strtok(line, "\t");
         char *token = strtok(NULL, "\t");
 
-        time_t timestamp;
-        timestamp = (time_t)(atol(token) /1000);
+        //time stamp (converting to seconds)
+        time_t timestamp = (time_t)(atol(token) /1000);
 
-        if (states[num_states - 1] != NULL) {
-            struct climate_info *info = states;
+        token = strtok(NULL, "\t");
 
-            info->code[0] = ;
+        //humidity
+        double humidity = strtok(NULL, "\t");
+
+        //snow
+        token = strtok(NULL, "\t");
+        bool snow = (atof(token) != 0);
+
+        //cloud cover
+        token strtok(NULL, "\t");
+        bool lightining = (atof(token) != 0);
+
+        //skip pressure
+        token = strtok(NULL, "\t");
+
+        //temperature
+        token = strtok(NULL, "\t");
+        double temperature = atof(token);
+
+        info->num_records++;
+
+        info->sum_humidity += humidity;
+        info->sum_temperature += temperature;
+        info->sum_cloud_cover += cloud_cover;
+
+        info->snow = info->snow || snow;
+        info->lightining_strikes = info->ligthning_strikes || lightining;
+
+        if (temperature > info->max_temperature){
+
+            info->max_temperature = temperature;
+            info->max_temperature_timestamp = timestamp;
+
+        }
+
+        if (temperature < info->min_temperature) {
+            info->min_temperature = temperature;
+            info->min_temperature_timestamp = timestamp;
         }
 
 
+        info->max_temperature = temperature;
+        info->min_temperature = temperature;
+
+        info->max_temperature_timestamp = timestamp;
+        info->min_temperature_timestamp = timestamp;
 
         /* TODO: We need to do a few things here:
          *
@@ -166,9 +208,45 @@ void print_report(struct climate_info *states[], int num_states) {
         if (states[i] != NULL) {
             struct climate_info *info = states[i];
             printf("%s ", info->code);
+
         }
     }
     printf("\n");
+
+    //Prints info for states
+    for (i = 0; i < num_states; ++i) {
+        if (states[i] != NULL) {
+            struct climate_info *info = states[i];
+
+            printf("-- State: %s -- \n", info->code);
+
+            printf("Number of Records: %lu\n", info->num_records);
+
+            printf("Average Humidity: %.1f%%\n", info->sum_humidity / info->num_records);
+
+            printf("Average Temperature: %.1fF\n", info->max_temperature);
+
+            printf("Max Temperature: %.1fF\n", info->max_temperature);
+
+            printf("Max Temperature on: %s", ctime(&info->max_temperature_timestamp));
+
+            printf("Min Temperature: %.1fF\n", info->min_temperature);
+
+            printf("Min Temperature on: %s", ctime(&info->min_temperature_timestamp));
+
+            printf("Lightning Strikes: %lu\n", info->lightning_strikes);
+
+            printf("Records with Snow Cover: %lu\n", info->records_with_snow);
+
+            printf("Average Cloud Cover: %.1f%%\n", info->sum_cloud_cover / info->num_records);
+
+
+        }
+    }
+
+
+
+
 
 
 
