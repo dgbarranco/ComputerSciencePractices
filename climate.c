@@ -68,23 +68,24 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <stdbool.h>
 
 
 #define NUM_STATES 50
 
-/* TODO: Add elements to the climate_info struct as necessary. */
+
 struct climate_info {
     char code[3];
     unsigned long num_records;
     double sum_humidity;
-    long double sum_temperature;
+    double sum_temperature;
     double sum_cloud_cover;
     double max_temperature;
     double min_temperature;
     time_t max_temperature_timestamp;
     time_t min_temperature_timestamp;
     unsigned long lightining_strikes;
-    unsigned long snow;
+    unsigned long records_with_snow;
 
 };
 
@@ -93,9 +94,9 @@ void print_report(struct climate_info *states[], int num_states);
 
 int main(int argc, char *argv[]) {
 
-    /* TODO: fix this conditional. You should be able to read multiple files. */
 
-    while (argc < 2) {
+
+    if (argc < 2) {
         printf("Usage: %s tdv_file1 tdv_file2 ... tdv_fileN \n", argv[0]);
         return EXIT_FAILURE;
 
@@ -107,22 +108,27 @@ int main(int argc, char *argv[]) {
     int i;
     for (i = 1; i < argc; ++i) {
         /* TODO: Open the file for reading */
-        File * fp = fopen(argv[i], "r");
+        FILE *fp = fopen(argv[i], "r");
 
-        /* TODO: If the file doesn't exist, print an error message and move on
-         * to the next file. */
+        //checks for null and verifies that file can be opened
         if (fp == NULL) {
             printf("ERROR can't open file: %s\n", argv[i]);
             continue;
         }
-        /* TODO: Analyze the file */
+       //analyzes files
         printf("Opening file: %s\n", argv[i]);
-        analyze_file(file, states, NUM_STATES);
+        analyze_file(fp, states, NUM_STATES);
+        //makes sure to close folder
         fclose(fp);
     }
 
     /* Now that we have recorded data for each file, we'll summarize them: */
     print_report(states, NUM_STATES);
+
+    //iterates through to free memory
+    for (i = 0; i < NUM_STATES; ++i) {
+        free(states[i]);
+    }
 
     return 0;
 }
@@ -132,71 +138,106 @@ void analyze_file(FILE *file, struct climate_info **states, int num_states) {
     char line[line_sz];
     while (fgets(line, line_sz, file) != NULL) {
 
-        char *state_code = strtok(line, "\t");
-        char *token = strtok(NULL, "\t");
+        char *state_code = strtok(line,"\t");
 
         //time stamp (converting to seconds)
+        char *token = strtok(NULL, "\t");
         time_t timestamp = (time_t)(atol(token) /1000);
 
+        //skipping geolocation
         token = strtok(NULL, "\t");
 
         //humidity
-        double humidity = strtok(NULL, "\t");
+        token = strtok(NULL, "\t");
+        double humidity = atof(token);
 
         //snow
         token = strtok(NULL, "\t");
         bool snow = (atof(token) != 0);
 
         //cloud cover
-        token strtok(NULL, "\t");
-        bool lightining = (atof(token) != 0);
+        token = strtok(NULL, "\t");
+        double cloud_cover = atof(token);
 
-        //skip pressure
+        //lightning
+        token = strtok(NULL, "\t");
+        bool lightning = (atof(token) != 0);
+
+        //skipping pressure
         token = strtok(NULL, "\t");
 
-        //temperature
+        //temperature in Kelvin
         token = strtok(NULL, "\t");
         double temperature = atof(token);
 
+        //finding if the state is in the array or not
+        struct climate_info *info = NULL;
+        int empty_indx = -1;
+        int i;
+
+        for (i = 0; i < num_states; ++i) {
+            if (states[i] != NULL && strcmp(states[i]->code, state_code) == 0) {
+                info = states[i];
+                break;
+            }
+
+            else if (states[i] == NULL && empty_indx == -1) {
+                empty_indx = i;
+            }
+        }
+
+        //if the state is not in array, then entering it is needed
+        if (info == NULL) {
+            if (empty_indx == -1) {
+                continue;
+            }
+
+            info = calloc(1, sizeof(struct climate_info));
+
+            if (info == NULL) {
+                continue;
+            }
+
+            strcpy(info->code, state_code);
+            states[empty_indx] = info;
+        }
+
+        //initializing the maximum and minimum using the first record
+        if (info->num_records == 0) {
+            info->max_temperature = temperature;
+            info->min_temperature = temperature;
+
+            info->max_temperature_timestamp = timestamp;
+            info->min_temperature_timestamp = timestamp;
+        }
+
+        //record is updated by count and averages
         info->num_records++;
 
         info->sum_humidity += humidity;
         info->sum_temperature += temperature;
         info->sum_cloud_cover += cloud_cover;
 
-        info->snow = info->snow || snow;
-        info->lightining_strikes = info->ligthning_strikes || lightining;
-
-        if (temperature > info->max_temperature){
-
-            info->max_temperature = temperature;
-            info->max_temperature_timestamp = timestamp;
-
+        //counting records with the snow and the lighting
+        if (snow) {
+            info->records_with_snow++;
         }
 
+        if (lightning) {
+            info->lightining_strikes++;
+        }
+
+        //updating a maximum temp and its timestamp
+        if (temperature > info->max_temperature){
+            info->max_temperature = temperature;
+            info->max_temperature_timestamp = timestamp;
+        }
+        //updating the minimum temp and its timestamp
         if (temperature < info->min_temperature) {
             info->min_temperature = temperature;
             info->min_temperature_timestamp = timestamp;
         }
 
-
-        info->max_temperature = temperature;
-        info->min_temperature = temperature;
-
-        info->max_temperature_timestamp = timestamp;
-        info->min_temperature_timestamp = timestamp;
-
-        /* TODO: We need to do a few things here:
-         *
-         *       * Tokenize the line.
-         *       * Determine what state the line is for. This will be the state
-         *         code, stored as our first token.
-         *       * If our states array doesn't have a climate_info entry for
-         *         this state, then we need to allocate memory for it and put it
-         *         in the next open place in the array. Otherwise, we reuse the
-         *         existing entry.
-         *       * Update the climate_info structure as necessary.
-         */
 
     }
 }
@@ -218,37 +259,26 @@ void print_report(struct climate_info *states[], int num_states) {
         if (states[i] != NULL) {
             struct climate_info *info = states[i];
 
-            printf("-- State: %s -- \n", info->code);
+            //convertion of average, max, and min temps to Fahrenheit
+            double avg_temperature = (info->sum_temperature / info->num_records) * 1.8 - 459.67;
+            double max_temp = info->max_temperature * 1.8 - 459.67;
+            double min_temp = info->min_temperature * 1.8 - 459.67;
 
+            //printing state info
+            printf("-- State: %s -- ", info->code);
             printf("Number of Records: %lu\n", info->num_records);
-
             printf("Average Humidity: %.1f%%\n", info->sum_humidity / info->num_records);
-
-            printf("Average Temperature: %.1fF\n", info->max_temperature);
-
-            printf("Max Temperature: %.1fF\n", info->max_temperature);
-
+            printf("Average Temperature: %.1fF\n", avg_temperature);
+            printf("Max Temperature: %.1fF\n", max_temp);
             printf("Max Temperature on: %s", ctime(&info->max_temperature_timestamp));
-
-            printf("Min Temperature: %.1fF\n", info->min_temperature);
-
+            printf("Min Temperature: %.1fF\n", min_temp);
             printf("Min Temperature on: %s", ctime(&info->min_temperature_timestamp));
-
-            printf("Lightning Strikes: %lu\n", info->lightning_strikes);
-
+            printf("Lightning Strikes: %lu\n", info->lightining_strikes);
             printf("Records with Snow Cover: %lu\n", info->records_with_snow);
-
             printf("Average Cloud Cover: %.1f%%\n", info->sum_cloud_cover / info->num_records);
 
 
         }
     }
 
-
-
-
-
-
-
-    /* TODO: Print out the summary for each state. See format above. */
 }
