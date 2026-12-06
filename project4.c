@@ -290,29 +290,38 @@ void Free_node(struct list_node_s* node_p) {
 void Delete(struct list_s* list_p, char string[]) {
 
 //TODO: Complete me
+   //initialize pointer to head of list
    struct list_node_s* curr_p = list_p->h_p;
 
+   //iterates through list to find string
    while (curr_p != NULL) {
+
+      //calls a compare into val to compare string with the current data
       int compare = strcmp(string, curr_p->data);
 
+      //if string is found
       if (compare == 0) {
          break;
 
       }
 
+      //if string comes before current node
       if (compare < 0) {
          break;
       }
 
+      //moves to next node in the list
       curr_p = curr_p->next_p;
    }
 
+   //checks if the string is not in the list
    if (curr_p == NULL || strcmp(string, curr_p->data) != 0) {
       printf("%s is not in the list\n", string);
       return;
 
    }
 
+   //checking if the node being deleted is thew head
    if (curr_p->prev_p == NULL) {
       list_p->h_p = curr_p->next_p;
 
@@ -323,6 +332,7 @@ void Delete(struct list_s* list_p, char string[]) {
 
    }
 
+   //checking if node being deleted is the tail
    if (curr_p->next_p == NULL) {
       list_p->t_p = curr_p->prev_p;
    }
@@ -330,9 +340,10 @@ void Delete(struct list_s* list_p, char string[]) {
    else {
       curr_p->prev_p->next_p = curr_p->prev_p;
    }
-
+   //frees up memory for data
    free(curr_p->data);
 
+   //frees up memory allocated for curr
    free(curr_p);
 
 }  /* Delete */
@@ -343,6 +354,32 @@ void Delete(struct list_s* list_p, char string[]) {
  * In/out arg: list_p = pointers to head and tail of list
  */
 void Free_list(struct list_s* list_p) {
+
+   //initiates the pointer to the head of list
+   struct list_node_s* curr_p = list_p->h_p;
+
+   //iterates through the list
+   while (curr_p != NULL) {
+
+
+      //saves the pointer to the next node
+      struct list_node_s* next_p = curr_p->next_p;
+
+      //frees memory allocated for the nodes data
+      free(curr_p->data);
+
+      //frees memory allocated for the node itself
+      free(curr_p);
+
+      //moves to the next node in the list
+      curr_p = next_p;
+
+
+   }
+
+   //sets the head and tail pointers to null
+   list_p->h_p = NULL;
+   list_p->t_p = NULL;
 
 //TODO: Complete me
 
