@@ -186,7 +186,7 @@ void Insert(struct list_s* list_p, char string[]) {
    else if (curr_p == list_p->h_p) {
       new_node_p->next_p = curr_p;
       curr_p->prev_p = new_node_p;
-      list_p->t_p = new_node_p;
+      list_p->h_p = new_node_p;
    }
 
    //insert at tail
@@ -338,7 +338,7 @@ void Delete(struct list_s* list_p, char string[]) {
    }
 
    else {
-      curr_p->prev_p->next_p = curr_p->prev_p;
+      curr_p->next_p->prev_p = curr_p->prev_p;
    }
    //frees up memory for data
    free(curr_p->data);
